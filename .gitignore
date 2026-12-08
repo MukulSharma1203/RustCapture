@@ -1,0 +1,6 @@
+/target/
+.vscode/
+*.mp4
+*.webm
+*.log
+*.undefined

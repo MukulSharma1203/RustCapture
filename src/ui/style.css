@@ -1,0 +1,97 @@
+.capture-window {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+.capture-toolbar {
+    background-color: rgba(30, 30, 32, 0.98);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 24px;
+    padding: 16px 20px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    color: white;
+}
+
+.mode-button {
+    background: transparent;
+    background-image: none;
+    color: #bcbcbc;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 18px;
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: 150ms ease;
+}
+
+.mode-button:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: white;
+}
+
+.mode-button:checked {
+    background-color: rgba(255, 255, 255, 0.17);
+    color: white;
+}
+
+.type-button {
+    background: transparent;
+    background-image: none;
+    color: #bcbcbc;
+    border: none;
+    border-radius: 12px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    box-shadow: none;
+    transition: 150ms ease;
+}
+
+.type-button:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: white;
+}
+
+.type-button:checked {
+    background-color: rgba(255, 255, 255, 0.17);
+    color: white;
+}
+
+.capture-button {
+    background-color: white;
+    background-image: none;
+    border: 4px solid #777777;
+    border-radius: 999px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    box-shadow: none;
+    transition: 150ms ease;
+}
+
+.capture-button:hover {
+    background-color: #d4d4d4;
+    border-color: white;
+}
+
+.capture-button.record-button {
+    background-color: #ff4545;
+    border-color: #913535;
+}
+
+.capture-button.record-button:hover {
+    background-color: #ff6666;
+    border-color: #ffaaaa;
+}
+
+.capture-hint {
+    color: #aaaaaa;
+    font-size: 11px;
+}
+
+.capture-toolbar separator {
+    background-color: rgba(255, 255, 255, 0.1);
+    min-height: 1px;
+}

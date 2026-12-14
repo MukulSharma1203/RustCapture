@@ -23,6 +23,7 @@ export class Recorder {
         this.state = 'idle';
 
         this._process = null;
+        this._remuxProcess = null;
         this._path = null;
         this._indicator = null;
         this._label = null;
@@ -91,18 +92,12 @@ export class Recorder {
             const args = [
                 flatpak,
                 'run',
-
                 '--command=gpu-screen-recorder',
-
                 FLATPAK_ID,
-
                 '-w', 'region',
-
                 '-region',
                 this._geometry(captureRegion),
-
                 ...recordingArguments(),
-
                 '-o', this._path
             ];
 
@@ -138,8 +133,6 @@ export class Recorder {
 
             this.state = 'recording';
 
-            this._showIndicator();
-
             const process = this._process;
 
             process.wait_async(
@@ -153,6 +146,8 @@ export class Recorder {
                     }
                 }
             );
+
+            this._showIndicator();
 
             const quality = getQuality();
 
@@ -168,6 +163,7 @@ export class Recorder {
         } catch (error) {
             if (this._process) {
                 this.stop();
+
                 console.error(
                     `RustCapture start: ${error}`
                 );
@@ -227,7 +223,8 @@ export class Recorder {
 
     stop() {
         if (!this._process ||
-            this.state === 'stopping')
+            this.state === 'stopping' ||
+            this.state === 'finalizing')
             return;
 
         this._stopRequested = true;
@@ -242,6 +239,8 @@ export class Recorder {
 
             if (!pkill)
                 throw new Error('pkill is unavailable');
+
+            const recordingProcess = this._process;
 
             const signalProcess =
                 Gio.Subprocess.new(
@@ -261,9 +260,9 @@ export class Recorder {
                         source.wait_finish(result);
 
                         if (!source.get_successful() &&
-                            this._process) {
+                            this._process === recordingProcess) {
 
-                            this._process.send_signal(2);
+                            recordingProcess.send_signal(2);
                         }
                     } catch (error) {
                         console.error(
@@ -316,14 +315,23 @@ export class Recorder {
 
         const error = this._lastError;
 
-        this._reset();
+        this._process = null;
+        this._logStream = null;
 
         if (exists &&
             (successful || requested)) {
 
+            this.state = 'finalizing';
+
+            if (this._label)
+                this._label.set_text('Finalizing...');
+
             this._verifyFile(path);
+
             return;
         }
+
+        this._reset();
 
         if (!this._disposed) {
             Main.notify(
@@ -335,7 +343,8 @@ export class Recorder {
 
     _verifyFile(path) {
         try {
-            const file = Gio.File.new_for_path(path);
+            const file =
+                Gio.File.new_for_path(path);
 
             file.query_info_async(
                 'standard::size',
@@ -354,29 +363,157 @@ export class Recorder {
                                 'Recording is empty'
                             );
 
-                        this._finishRecording(path);
+                        this._remuxFile(path);
 
                     } catch (error) {
-                        if (!this._disposed) {
-                            Main.notify(
-                                'RustCapture',
-                                `Recording failed: ${error.message}`
-                            );
-                        }
+                        this._fail(error);
                     }
                 }
             );
+
         } catch (error) {
+            this._fail(error);
+        }
+    }
+
+    _remuxFile(path) {
+        const ffmpeg =
+            GLib.find_program_in_path('ffmpeg');
+
+        if (!ffmpeg) {
             console.error(
-                `RustCapture file: ${error}`
+                'RustCapture: FFmpeg not installed'
+            );
+
+            this._finishRecording(path, false);
+            return;
+        }
+
+        const tempPath =
+            path.replace(/\.mp4$/i, '') +
+            `.remux-${GLib.uuid_string_random()}.mp4`;
+
+        try {
+            const args = [
+                ffmpeg,
+                '-hide_banner',
+                '-loglevel', 'error',
+                '-nostdin',
+                '-n',
+                '-i', path,
+                '-map', '0',
+                '-c', 'copy',
+                '-movflags', '+faststart',
+                tempPath
+            ];
+
+            this._remuxProcess =
+                Gio.Subprocess.new(
+                    args,
+                    Gio.SubprocessFlags.NONE
+                );
+
+            console.log(
+                `RustCapture: Remuxing ${path}`
+            );
+
+            this._remuxProcess.wait_check_async(
+                null,
+                (source, result) => {
+                    this._remuxProcess = null;
+
+                    try {
+                        source.wait_check_finish(result);
+
+                        const tempFile =
+                            Gio.File.new_for_path(
+                                tempPath
+                            );
+
+                        const info =
+                            tempFile.query_info(
+                                'standard::size',
+                                Gio.FileQueryInfoFlags.NONE,
+                                null
+                            );
+
+                        if (info.get_size() <= 0)
+                            throw new Error(
+                                'Remuxed file is empty'
+                            );
+
+                        const status =
+                            GLib.rename(
+                                tempPath,
+                                path
+                            );
+
+                        if (status !== 0)
+                            throw new Error(
+                                'Could not replace original recording'
+                            );
+
+                        console.log(
+                            'RustCapture: MP4 remux successful'
+                        );
+
+                        this._finishRecording(
+                            path,
+                            true
+                        );
+
+                    } catch (error) {
+                        console.error(
+                            `RustCapture remux: ${error.message}`
+                        );
+
+                        this._removeTempFile(tempPath);
+
+                        this._finishRecording(
+                            path,
+                            false
+                        );
+                    }
+                }
+            );
+
+        } catch (error) {
+            this._remuxProcess = null;
+
+            console.error(
+                `RustCapture remux: ${error.message}`
+            );
+
+            this._removeTempFile(tempPath);
+
+            this._finishRecording(
+                path,
+                false
             );
         }
     }
 
-    _finishRecording(path) {
+    _removeTempFile(path) {
+        try {
+            if (GLib.file_test(
+                path,
+                GLib.FileTest.EXISTS
+            )) {
+                GLib.unlink(path);
+            }
+        } catch (error) {
+            console.error(
+                `RustCapture cleanup: ${error}`
+            );
+        }
+    }
+
+    _finishRecording(path, remuxed) {
         console.log(
             `RustCapture saved: ${path}`
         );
+
+        this._reset();
 
         if (this._disposed)
             return;
@@ -386,7 +523,9 @@ export class Recorder {
 
             Main.notify(
                 'RustCapture',
-                'Recording saved and copied to clipboard'
+                remuxed
+                    ? 'Recording optimized and copied to clipboard'
+                    : 'Recording saved, but compatibility optimization failed'
             );
 
         } catch (error) {
@@ -396,7 +535,7 @@ export class Recorder {
 
             Main.notify(
                 'RustCapture',
-                'Recording saved'
+                'Recording saved, but clipboard copying failed'
             );
         }
     }
@@ -535,6 +674,7 @@ export class Recorder {
         this._removeIndicator();
 
         this._process = null;
+        this._remuxProcess = null;
         this._path = null;
         this._logStream = null;
 
@@ -564,9 +704,10 @@ export class Recorder {
 
         this._removeIndicator();
 
-        if (this._process)
+        if (this._process) {
             this.stop();
-        else
+        } else if (this.state !== 'finalizing') {
             this._reset();
+        }
     }
 }

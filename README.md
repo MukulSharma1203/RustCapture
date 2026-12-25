@@ -1,90 +1,110 @@
 # RustCapture
 
-RustCapture is a lightweight, open-source screenshot and screen recording tool for Linux, inspired by GNOME's native capture interface.
+RustCapture is a lightweight, open-source screenshot and screen recording
+tool for Linux, designed to provide an instant desktop capture experience
+with high-quality, hardware-accelerated recording.
 
-It uses direct DRM/KMS capture and hardware-accelerated encoding through GPU Screen Recorder to achieve smooth 60 FPS recording at native resolution with minimal performance overhead.
+It uses direct DRM/KMS capture through GPU Screen Recorder to achieve
+smooth 60 FPS recording at native resolution.
 
 ## Features
 
-- Native-resolution screenshots and video recording.
-- Hardware-accelerated 60 FPS recording.
-- Region, window, monitor and fullscreen selection.
-- Resizable and movable selection area.
-- Multi-monitor support.
-- Configurable video bitrate (10–80 Mbps).
-- System audio recording with ON/OFF toggle.
-- Live recording timer and FPS indicator.
-- Automatic saving and clipboard copying.
-- Configurable keyboard shortcut.
-- Persistent recording preferences.
+- Native-resolution screenshots and video recording
+- Hardware-accelerated 60 FPS recording
+- Resizable and movable region selection
+- Individual monitor and multi-monitor capture
+- Native desktop capture overlay
+- Frozen screen selection on Niri
+- Configurable recording quality (10–80 Mbps)
+- System audio recording
+- Live recording timer and FPS indicator
+- Automatic saving and clipboard integration
+- Lossless MP4 optimization for mobile playback and sharing
+- Configurable keyboard shortcut
 
-## Compatibility
+## Supported Desktops
 
-Currently, RustCapture is designed for **GNOME Wayland** and has been tested on Fedora 45.
+| Desktop / Compositor | Support |
+|----------------------|---------|
+| GNOME Wayland | Supported |
+| Niri | Supported |
+| KDE Plasma | Not yet supported |
+| Hyprland | Not yet supported |
+| Sway | Not yet supported |
+| X11 | Not yet supported |
 
-It is open source, and you are free to modify, improve or adapt it for your preferred Linux distribution, desktop environment or compositor, including KDE Plasma, Hyprland, Sway and others.
+RustCapture has been tested on Fedora with GNOME and CachyOS with Niri.
+
+The Niri backend is written in Rust using GTK4 and Wayland Layer Shell.
+The GNOME backend uses a native GNOME Shell extension.
+
+RustCapture is open source. Feel free to fork, modify or adapt it for
+your preferred Linux distribution, desktop environment or compositor.
 
 ## Installation
 
-### 1. Install dependencies
+Clone or download this repository and open a terminal inside the
+RustCapture directory.
 
-**Fedora**
-
-```bash
-sudo dnf install git flatpak
-```
-
-**Ubuntu / Debian**
+Make the installer executable:
 
 ```bash
-sudo apt update
-sudo apt install git flatpak
+chmod +x install.sh
 ```
 
-**Arch Linux / Manjaro**
+Run:
 
 ```bash
-sudo pacman -S --needed git flatpak
+./install.sh
 ```
 
-**openSUSE**
+The installer automatically detects your desktop environment and installs
+the appropriate backend.
+
+### Distribution Support
+
+| Distribution | GNOME | Niri |
+|--------------|-------|------|
+| Arch Linux / CachyOS | Installer supported | Installer supported |
+| Fedora | Installer supported | Requires native GPU Screen Recorder |
+| Ubuntu / Debian | Installer supported | Requires compatible dependencies and native GPU Screen Recorder |
+| openSUSE | Installer supported | Manual dependencies required |
+
+Niri requires GTK4 Layer Shell, a recent Rust toolchain and a compatible
+native version of GPU Screen Recorder. These dependencies may not be
+available on older distributions.
+
+### Manual Installation Options
+
+Force GNOME installation:
 
 ```bash
-sudo zypper install git flatpak
+./install.sh --gnome
 ```
 
-### 2. Install the recording backend
-
-Add Flathub:
+Force Niri installation:
 
 ```bash
-sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+./install.sh --niri
 ```
 
-Install GPU Screen Recorder:
+Skip system package installation if the required dependencies are
+already available:
 
 ```bash
-flatpak install --system flathub com.dec05eba.gpu_screen_recorder
+./install.sh --skip-deps
 ```
 
-### 3. Clone the repository
+Do not run the installer itself with sudo.
 
-```bash
-git clone //REPO_LINK//
-cd rustcapture
-```
+## Configure Keyboard Shortcut
 
-### 4. Install RustCapture
+The installer intentionally does not modify existing keyboard shortcuts
+to avoid conflicts with your desktop configuration.
 
-```bash
-mkdir -p ~/.local/share/gnome-shell/extensions/rustcapture@local
+### GNOME
 
-cp extensions/gnome/* ~/.local/share/gnome-shell/extensions/rustcapture@local/
-
-mkdir -p ~/Pictures/Screenshots ~/Videos/Screencasts
-```
-
-Log out and log back in.
+After installation, log out and log back in.
 
 Enable the extension:
 
@@ -92,13 +112,11 @@ Enable the extension:
 gnome-extensions enable rustcapture@local
 ```
 
-### 5. Configure the keyboard shortcut
+Open:
 
-Navigate to:
+Settings > Keyboard > View and Customize Shortcuts > Custom Shortcuts
 
-**Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts**
-
-Add a new shortcut:
+Create a custom shortcut:
 
 **Name:** RustCapture
 
@@ -108,98 +126,176 @@ Add a new shortcut:
 gdbus call --session --dest org.gnome.Shell --object-path /io/github/rustcapture/Overlay --method io.github.rustcapture.Overlay.Toggle
 ```
 
-**Shortcut:** `Super + Shift + S` (or any shortcut of your choice).
+Recommended shortcut: `Super + Shift + S`
+
+### Niri
+
+Test the application:
+
+```bash
+~/.local/bin/rustcapture-niri
+```
+
+Open your Niri keybindings configuration and add the following inside
+the existing `binds` block:
+
+```kdl
+Mod+Shift+S {
+    spawn "~/.local/bin/rustcapture-niri";
+}
+```
+
+Replace `~` with your absolute home directory path if necessary.
+
+If this shortcut is already assigned, replace the existing binding
+or choose a different shortcut.
+
+Validate your configuration:
+
+```bash
+niri validate
+```
+
+### Optional Niri Autostart
+
+The installer can optionally configure XDG autostart.
+
+Alternatively, add the following to your Niri startup configuration:
+
+```kdl
+spawn-at-startup "/home/YOUR_USERNAME/.local/bin/rustcapture-niri" "--gapplication-service"
+```
+
+Replace `YOUR_USERNAME` with your Linux username.
+
+Use only one startup method.
 
 ## Usage
 
 | Action | Control |
 |--------|---------|
-| Open capture overlay | Super + Shift + S |
-| Cancel capture | Escape |
-| Capture screenshot / Start recording | Enter or capture button |
-| Stop recording | Super + Shift + S or recording indicator |
-| Paste captured content | Ctrl + V |
-
-In video mode, click the quality selector to change the recording bitrate and use the audio toggle to enable or disable system audio.
-
-## Save Locations
-
-Screenshots:
-```
-~/Pictures/Screenshots/
-```
-
-Video recordings:
-```
-~/Videos/Screencasts/
-```
-
-Configuration:
-```
-~/.config/rustcapture/
-```
-
-Screenshots are saved as PNG files and recordings as MP4 files.
+| Open capture overlay | Configured shortcut |
+| Close capture overlay | Escape |
+| Capture screenshot | Enter or capture button |
+| Start recording | Select video mode and press capture |
+| Stop recording | Configured shortcut or recording indicator |
+| Paste screenshot or video | Ctrl + V |
 
 ## Recording Quality
 
-| Preset | Bitrate |
-|--------|---------|
+| Preset | Target Bitrate |
+|--------|----------------|
 | Standard | 10 Mbps |
 | High | 20 Mbps |
 | Very High | 30 Mbps |
 | Ultra | 50 Mbps |
 | Maximum | 80 Mbps |
 
-All presets target 60 FPS. Actual performance depends on hardware, display refresh rate and capture conditions.
+All presets target 60 FPS.
+
+System audio can be enabled or disabled from the capture overlay.
+
+Actual recording performance depends on your hardware, display refresh
+rate, capture resolution and GPU driver.
+
+## Performance
+
+Tested using AMD Radeon Vega integrated graphics:
+
+| Recording Mode | Resolution | Average FPS |
+|----------------|------------|-------------|
+| Single monitor | 1920 × 1080 | 60 FPS |
+| Dual monitor | 3840 × 1080 | 60 FPS |
+
+The dual-monitor result was verified using the native GPU Screen Recorder
+backend on CachyOS Niri.
+
+Hardware encoding is automatically selected by GPU Screen Recorder.
+
+## Save Locations
+
+Screenshots:
+
+```
+~/Pictures/Screenshots/
+```
+
+Video recordings:
+
+```
+~/Videos/Screencasts/
+```
+
+Configuration:
+
+```
+~/.config/rustcapture/
+```
+
+Screenshots are saved as PNG files and recordings as MP4 files.
+
+Recordings are automatically remuxed using FFmpeg after recording stops
+for improved compatibility with WhatsApp and mobile media players,
+without re-encoding the video.
 
 ## Updating
 
-From the repository directory:
+Stop any active recording before updating.
 
 ```bash
 git pull
-gnome-extensions disable rustcapture@local
-cp extensions/gnome/* ~/.local/share/gnome-shell/extensions/rustcapture@local/
+./install.sh
 ```
 
-Log out and log back in, then enable the extension again:
+Log out and log back in to ensure the updated backend is loaded.
 
-```bash
-gnome-extensions enable rustcapture@local
-```
+Existing keyboard shortcuts and saved recordings are preserved.
 
 ## Uninstallation
+
+### Niri
+
+Stop RustCapture and remove the executable and optional XDG autostart:
+
+```bash
+pkill -f 'rustcapture-niri'
+rm -f ~/.local/bin/rustcapture-niri
+rm -f ~/.config/autostart/rustcapture-niri.desktop
+```
+
+Remove the corresponding Niri keyboard binding and manual startup entry,
+if configured.
+
+### GNOME
 
 ```bash
 gnome-extensions disable rustcapture@local
 rm -rf ~/.local/share/gnome-shell/extensions/rustcapture@local
 ```
 
-Remove the custom keyboard shortcut from GNOME Settings.
+Remove the custom shortcut from GNOME Settings.
 
-Your saved screenshots and recordings will remain untouched.
+Saved screenshots and recordings will not be deleted.
 
-## Notes
+## Known Limitations
 
-- The current implementation uses GNOME Shell APIs and GPU Screen Recorder.
-- Compiling the Rust executable is not required for the current GNOME release.
-- Direct KMS capture may require authorization for its capture helper.
-- Video clipboard copying uses file URIs and depends on application support.
-- Cross-monitor recording and mixed-DPI configurations require further testing.
-
-## Contributing
-
-Feel free to fork, modify and improve this project.
-
-Contributions, bug reports, compositor ports and feature suggestions are welcome.
-
-## License
-
-GPL-3.0-or-later
+- Individual window selection is currently GNOME-only.
+- Partial video regions spanning multiple monitors are not yet supported.
+- Full multi-monitor recording is composed horizontally at native resolution.
+- Video clipboard pasting depends on the receiving application.
+- GNOME Shell compatibility varies between versions.
+- Actual recording FPS depends on hardware performance.
 
 ## Credits
 
 - GPU Screen Recorder
 - GNOME Shell
-- The Linux open-source community# RustCapture
+- Niri
+- GTK4
+- FFmpeg
+- Rust
+- The Linux open-source community
+
+## License
+
+GPL-3.0-or-later

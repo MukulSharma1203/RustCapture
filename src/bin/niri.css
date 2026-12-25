@@ -1,0 +1,139 @@
+.rc-window {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+.rc-toolbar {
+    background-color: rgba(26, 26, 28, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 24px;
+    padding: 13px 14px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.rc-button {
+    background-color: transparent;
+    background-image: none;
+    color: #b8b8b8;
+    border: none;
+    border-radius: 14px;
+    padding: 0;
+    min-width: 48px;
+    min-height: 48px;
+    box-shadow: none;
+    outline: none;
+    transition: 120ms ease;
+}
+
+.rc-button:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: white;
+}
+
+.rc-button:checked {
+    background-color: rgba(255, 255, 255, 0.19);
+    color: white;
+}
+
+.rc-button:active {
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+.rc-button:disabled {
+    opacity: 0.35;
+}
+
+.rc-separator {
+    background-color: rgba(255, 255, 255, 0.14);
+    min-width: 1px;
+    margin: 6px 4px;
+}
+
+.rc-capture {
+    background-color: white;
+    background-image: none;
+    color: transparent;
+    border: 4px solid #747474;
+    border-radius: 999px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    box-shadow: none;
+    outline: none;
+    transition: 120ms ease;
+}
+
+.rc-capture:hover {
+    background-color: #dddddd;
+    border-color: white;
+}
+
+.rc-capture.record {
+    background-color: #ff4545;
+    border-color: #873939;
+}
+
+.rc-capture.record:hover {
+    background-color: #ff6666;
+    border-color: #ffaaaa;
+}
+
+.rc-hint {
+    background-color: rgba(25, 25, 27, 0.90);
+    border-radius: 10px;
+    color: #dddddd;
+    padding: 7px 14px;
+    font-size: 12px;
+}
+
+.rc-quality-button,
+.rc-audio-button {
+    background-color: rgba(26, 26, 28, 0.97);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    color: #eeeeee;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 0 10px;
+    box-shadow: none;
+    outline: none;
+}
+
+.rc-quality-button:hover,
+.rc-audio-button:hover {
+    background-color: rgba(65, 65, 68, 0.98);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: white;
+}
+
+.rc-audio-button {
+    color: #999999;
+}
+
+.rc-audio-button.audio-enabled {
+    background-color: rgba(35, 90, 60, 0.97);
+    border-color: rgba(100, 220, 150, 0.35);
+    color: #a5e6bb;
+}
+
+.rc-audio-button.audio-enabled:hover {
+    background-color: rgba(45, 115, 75, 0.98);
+    color: white;
+}
+
+.rc-recording {
+    background-color: #c42b35;
+    background-image: none;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-weight: bold;
+    box-shadow: none;
+}
+
+.rc-recording:hover {
+    background-color: #e44756;
+}
